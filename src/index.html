@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>飞行棋 · 绝区零特效版</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  :root{--bg-url:url("zzz-aiLian.jpg");--board-bg-url:url("zzz-yeShunguang.jpg");}
+  body{
+    min-height:100vh;font-family:"Microsoft YaHei",Arial,sans-serif;color:#fff;background:#0a0e14;
+    background-image:linear-gradient(160deg,rgba(10,14,20,.82),rgba(30,12,45,.86)),var(--bg-url);
+    background-size:cover;background-position:center;background-attachment:fixed;
+    display:flex;flex-direction:column;align-items:center;padding:18px 8px 60px;}
+  h1{font-size:32px;letter-spacing:5px;margin-bottom:12px;text-shadow:0 0 18px rgba(255,90,180,.6),0 3px 8px rgba(0,0,0,.7);
+    background:linear-gradient(180deg,#ffd7f0,#ff5fa8 60%,#a855f7);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .panel{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;justify-content:center;}
+  .btn{padding:9px 18px;border:1px solid rgba(255,90,180,.35);border-radius:9px;font-size:15px;cursor:pointer;color:#fff;
+    background:linear-gradient(180deg,#3a2a4a,#241a30);box-shadow:0 3px 0 #14081f,0 6px 14px rgba(0,0,0,.4);transition:transform .12s,filter .12s;}
+  .btn:hover{transform:translateY(-2px);filter:brightness(1.12);}
+  .btn.active{background:linear-gradient(180deg,#ff5fa8,#a855f7);box-shadow:0 3px 0 #5b1140,0 6px 16px rgba(255,90,180,.4);}
+  .status-bar{width:min(960px,96vw);display:flex;align-items:center;justify-content:space-between;
+    background:linear-gradient(180deg,rgba(30,20,45,.92),rgba(15,10,25,.92));border:1px solid rgba(255,90,180,.35);
+    border-radius:12px;padding:10px 18px;margin-bottom:14px;box-shadow:0 6px 18px rgba(0,0,0,.5);}
+  .turn-tag{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:bold;}
+  .turn-dot{width:18px;height:18px;border-radius:50%;box-shadow:0 0 12px currentColor,inset 0 -3px 4px rgba(0,0,0,.35);}
+  .msg{color:#ffd76a;font-size:16px;}
+  .game-area{display:flex;gap:24px;align-items:flex-start;justify-content:center;flex-wrap:wrap;}
+  .board-frame{padding:16px;border-radius:18px;position:relative;overflow:hidden;
+    background:linear-gradient(160deg,rgba(40,20,60,.5),rgba(15,8,25,.7));
+    box-shadow:inset 0 0 0 2px rgba(255,90,180,.35),0 18px 42px rgba(0,0,0,.6);}
+  .board-bg{position:absolute;inset:0;z-index:0;opacity:.34;filter:saturate(1.15);
+    background-image:linear-gradient(160deg,rgba(20,8,30,.2),rgba(10,4,18,.4)),var(--board-bg-url);background-size:cover;background-position:center;}
+  #board{display:grid;grid-template-columns:repeat(14,52px);grid-template-rows:repeat(14,52px);
+    background:rgba(15,10,28,.55);border-radius:8px;position:relative;z-index:1;box-shadow:inset 0 0 22px rgba(0,0,0,.6);}
+  .cell{width:52px;height:52px;position:relative;display:flex;align-items:center;justify-content:center;font-size:11px;color:rgba(255,255,255,.5);}
+  .cell.path{background:linear-gradient(180deg,#f4f7fa,#dfe6ee);border:1px solid #b9c4d0;border-top-color:#fff;border-left-color:#fff;color:#5a6b7c;box-shadow:inset 0 -2px 3px rgba(0,0,0,.12);}
+  .cell.start{color:#fff;font-weight:bold;border:1px solid rgba(255,255,255,.6);box-shadow:inset 0 2px 4px rgba(255,255,255,.4),0 0 14px rgba(0,0,0,.3);}
+  .cell.s-red{background:radial-gradient(circle at 35% 30%,#ff7b7b,#dc2626);}
+  .cell.s-yellow{background:radial-gradient(circle at 35% 30%,#ffe066,#d4a017);}
+  .cell.s-blue{background:radial-gradient(circle at 35% 30%,#60a5fa,#2563eb);}
+  .cell.s-green{background:radial-gradient(circle at 35% 30%,#4ade80,#16a34a);}
+  .cell.base{border-radius:8px;box-shadow:inset 0 3px 6px rgba(0,0,0,.4),inset 0 0 0 1px rgba(255,255,255,.18);color:rgba(255,255,255,.9);font-size:10px;font-weight:bold;letter-spacing:1px;}
+  .cell.base::after{content:"\2708";position:absolute;top:2px;right:3px;font-size:10px;opacity:.5;}
+  .cell.b-red{background:radial-gradient(circle at 50% 40%,#7f1d1d,#450a0a);}
+  .cell.b-yellow{background:radial-gradient(circle at 50% 40%,#713f12,#422006);}
+  .cell.b-blue{background:radial-gradient(circle at 50% 40%,#1e3a8a,#172554);}
+  .cell.b-green{background:radial-gradient(circle at 50% 40%,#14532d,#052e16);}
+  .cell.center{background:radial-gradient(circle at 50% 35%,#7a4a92,#0b1220 75%);box-shadow:inset 0 0 16px rgba(0,0,0,.8);color:#ffd76a;font-weight:bold;font-size:11px;}
+  .cell.run{background:linear-gradient(180deg,#efe6f5,#d9c8e8);border:1px solid #c3a8d8;color:#6a4a7a;opacity:.9;}
+  .piece{width:44px;height:44px;position:absolute;z-index:6;border-radius:50%;overflow:hidden;border:2px solid #fff;
+    background-size:cover;background-position:center top;cursor:default;
+    box-shadow:inset 0 3px 5px rgba(255,255,255,.55),inset 0 -7px 9px rgba(0,0,0,.5),0 6px 9px rgba(0,0,0,.6);
+    transition:left .28s ease,top .28s ease;display:flex;align-items:flex-end;justify-content:center;}
+  .piece::before{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:2;
+    background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.5),rgba(255,255,255,0) 52%);}
+  .piece::after{content:"";position:absolute;left:50%;bottom:-7px;width:32px;height:10px;transform:translateX(-50%);
+    border-radius:50%;background:radial-gradient(ellipse at center,rgba(0,0,0,.5),rgba(0,0,0,0) 70%);z-index:-1;}
+  .piece .pname{font-size:8px;line-height:1.25;background:rgba(0,0,0,.66);color:#fff;padding:0 2px;border-radius:3px 3px 0 0;width:100%;text-align:center;}
+  .piece.can-move{animation:bob 1s ease-in-out infinite;cursor:pointer;border-color:#ffe066;box-shadow:0 0 12px #ffd76a,inset 0 2px 3px rgba(255,255,255,.4);}
+  @keyframes bob{0%,100%{transform:translateY(0);}50%{transform:translateY(-4px);}}
+  .piece.hit{animation:hit .5s ease;}
+  @keyframes hit{0%{transform:scale(1);}40%{transform:scale(.3) rotate(200deg);opacity:.3;}100%{transform:scale(1);opacity:1;}}
+  .float-tip{position:absolute;z-index:30;font-size:22px;font-weight:bold;pointer-events:none;
+    text-shadow:0 0 10px currentColor,0 2px 4px rgba(0,0,0,.8);animation:floatUp 1.6s ease forwards;white-space:nowrap;left:50%;top:30px;transform:translate(-50%,0);}
+  @keyframes floatUp{0%{opacity:0;transform:translate(-50%,0);}20%{opacity:1;}100%{opacity:0;transform:translate(-50%,-60px);}}
+  .side-box{width:210px;display:flex;flex-direction:column;gap:14px;}
+  .dice-stage{width:210px;height:190px;perspective:600px;background:linear-gradient(180deg,rgba(30,20,45,.92),rgba(15,10,25,.92));
+    border:1px solid rgba(255,90,180,.3);border-radius:14px;box-shadow:0 8px 20px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;}
+  .cube{width:80px;height:80px;position:relative;transform-style:preserve-3d;transform:rotateX(-20deg) rotateY(30deg);}
+  .cube.rolling{animation:roll 1.2s cubic-bezier(.25,.7,.4,1) forwards;}
+  @keyframes roll{0%{transform:rotateX(0) rotateY(0);}100%{transform:rotateX(var(--rx)) rotateY(var(--ry));}}
+  .face{position:absolute;width:80px;height:80px;border-radius:14px;background:linear-gradient(145deg,#fdfdfd,#d9dde2);
+    box-shadow:inset 0 0 8px rgba(0,0,0,.15);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:12px;}
+  .face.front{transform:translateZ(40px);}.face.back{transform:rotateY(180deg) translateZ(40px);}
+  .face.right{transform:rotateY(90deg) translateZ(40px);}.face.left{transform:rotateY(-90deg) translateZ(40px);}
+  .face.top{transform:rotateX(90deg) translateZ(40px);}.face.bottom{transform:rotateX(-90deg) translateZ(40px);}
+  .pip{align-self:center;justify-self:center;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#555,#111);box-shadow:inset 0 -2px 2px rgba(255,255,255,.25);visibility:hidden;}
+  .pip.on{visibility:visible;}.pip.red-pip{background:radial-gradient(circle at 35% 30%,#ff6b6b,#b91c1c);}
+  .roll-btn{padding:12px 0;width:100%;font-size:17px;font-weight:bold;}
+  .roll-btn:disabled{opacity:.45;cursor:not-allowed;}
+  .info-box{background:linear-gradient(180deg,rgba(30,20,45,.92),rgba(15,10,25,.92));border:1px solid rgba(255,90,180,.3);
+    border-radius:14px;padding:12px 16px;box-shadow:0 8px 20px rgba(0,0,0,.5);font-size:14px;line-height:2;text-align:left;}
+  .info-dot{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px;vertical-align:middle;box-shadow:inset 0 -2px 3px rgba(0,0,0,.4);}
+  .tips{margin-top:22px;width:min(960px,94vw);color:#c9b8d6;font-size:13px;line-height:1.8;text-align:center;}
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;flex-direction:column;z-index:99;}
+  .overlay.show{display:flex;}
+  .overlay h2{font-size:50px;margin-bottom:10px;background:linear-gradient(180deg,#ffd7f0,#ff5fa8);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 30px rgba(255,90,180,.5);}
+  .overlay p{font-size:20px;color:#e6d7ef;margin-bottom:26px;}
+</style>
+</head>
+<body>
+<h1>飞 行 棋 · 绝区零</h1>
+<div class="panel">
+  <button class="btn active" id="modeFourBtn">四人轮流</button>
+  <button class="btn" id="modeSingleBtn">单机（1真人+3电脑）</button>
+  <button class="btn active" id="soundBtn">音效：开</button>
+  <button class="btn" id="restartBtn">重新开始</button>
+</div>
+<div class="status-bar">
+  <div class="turn-tag"><span class="turn-dot" id="turnDot"></span><span id="turnName">艾莲·乔 回合</span></div>
+  <div class="msg" id="msg">请掷骰子</div>
+</div>
+<div class="game-area">
+  <div class="board-frame"><div class="board-bg"></div><div id="board"></div></div>
+  <div class="side-box">
+    <div class="dice-stage"><div class="cube" id="cube">
+      <div class="face front" data-v="1"></div><div class="face back" data-v="6"></div>
+      <div class="face right" data-v="3"></div><div class="face left" data-v="4"></div>
+      <div class="face top" data-v="5"></div><div class="face bottom" data-v="2"></div>
+    </div></div>
+    <button class="btn roll-btn" id="rollBtn">掷 骰 子</button>
+    <div class="info-box" id="infoBox"></div>
+  </div>
+</div>
+<div class="tips">
+  规则：掷出 6 点起飞，按点数顺时针前进，绕主跑道一圈回到起飞侧后转入己方颜色回家跑道，恰好抵达中心即到达。<br>
+  落在对方棋子所在主跑道格会把对方击退回待飞区；率先让 4 架全部到达中心的一方获胜；无子可走自动跳过。<br>  <b>掷出 6 点＝起飞</b>：点击待飞区里的棋子，它从待飞区飞到本方起飞格后<b>停住（这一手不再前进）</b>，随后获得一次再掷机会；棋子已在跑道上时掷 6 才是正常前进 6 格 + 再掷一次。<br>
+  背景与头像默认读取同目录 zzz-aiLian.jpg / zzz-yeShunguang.jpg / aiLian.jpg / yeShunguang.jpg / yaoJiayin.jpg / yiXuan.jpg，缺失时自动回退配色，游戏照常玩。
+</div>
+<div class="overlay" id="overlay">
+  <h2 id="winTitle">获胜！</h2><p id="winSub">四架棋子全部抵达中心</p>
+  <button class="btn" id="overlayRestart">再来一局</button>
+</div>
+<script>
+(function(){
+"use strict";
+var N=14,CELL=52,PATH_LEN=52,RUN_LEN=6;
+var PLAYERS=[
+  {key:"red",name:"艾莲·乔",color:"#dc2626",img:"aiLian.jpg",startIdx:6,homeIdx:5,baseR:1,baseC:1},
+  {key:"yellow",name:"叶瞬光",color:"#d4a017",img:"yeShunguang.jpg",startIdx:19,homeIdx:18,baseR:1,baseC:12},
+  {key:"blue",name:"耀嘉音",color:"#2563eb",img:"yaoJiayin.jpg",startIdx:32,homeIdx:31,baseR:12,baseC:12},
+  {key:"green",name:"仪玄",color:"#16a34a",img:"yiXuan.jpg",startIdx:45,homeIdx:44,baseR:12,baseC:1}
+];
+// 14x14 外圈顺时针单线环，正好 52 格
+var MAIN_PATH=(function(){
+  var p=[],c,r;
+  for(c=0;c<=13;c++)p.push({r:0,c:c});      // 0..13  顶边
+  for(r=1;r<=13;r++)p.push({r:r,c:13});     // 14..26 右边
+  for(c=12;c>=0;c--)p.push({r:13,c:c});     // 27..39 底边
+  for(r=12;r>=1;r--)p.push({r:r,c:0});      // 40..51 左边
+  return p;
+})();
+// 回家道：每色 6 格直线指向中心
+var RUN_PATHS=[
+  [{r:1,c:6},{r:2,c:6},{r:3,c:6},{r:4,c:6},{r:5,c:6},{r:6,c:6}],
+  [{r:6,c:12},{r:6,c:11},{r:6,c:10},{r:6,c:9},{r:6,c:8},{r:6,c:7}],
+  [{r:12,c:7},{r:11,c:7},{r:10,c:7},{r:9,c:7},{r:8,c:7},{r:7,c:7}],
+  [{r:7,c:1},{r:7,c:2},{r:7,c:3},{r:7,c:4},{r:7,c:5},{r:7,c:6}]
+];
+var boardEl=document.getElementById("board");
+var msgEl=document.getElementById("msg");
+var turnName=document.getElementById("turnName");
+var turnDot=document.getElementById("turnDot");
+var infoBox=document.getElementById("infoBox");
+var cube=document.getElementById("cube");
+var rollBtn=document.getElementById("rollBtn");
+var overlay=document.getElementById("overlay");
+var winTitle=document.getElementById("winTitle");
+
+var players,current,diceVal,gameOver,busy,gameMode,soundOn=true,awaitPick=false,pendingDice=0;
+
+function facePips(v){return{1:[0,0,0,0,1,0,0,0,0],2:[0,0,1,0,0,0,1,0,0],3:[0,0,1,0,1,0,1,0,0],4:[1,0,1,0,0,0,1,0,1],5:[1,0,1,0,1,0,1,0,1],6:[1,0,1,1,0,1,1,0,1]}[v];}
+function buildFaces(){
+  var faces=cube.querySelectorAll(".face");
+  for(var f=0;f<faces.length;f++){var v=parseInt(faces[f].getAttribute("data-v"),10);var pat=facePips(v);faces[f].innerHTML="";
+    for(var i=0;i<9;i++){var s=document.createElement("span");s.className="pip"+(pat[i]?" on":"")+((i===4&&(v===1||v===4||v===5))?" red-pip":"");faces[f].appendChild(s);}}
+}
+function createPlayers(){var res=[];for(var p=0;p<4;p++){var pl=[];for(var i=0;i<4;i++)pl.push({pos:-1});res.push({info:PLAYERS[p],planes:pl,finished:0});}return res;}
+function isAI(i){return gameMode==="single"&&i!==0;}
+function cellInfo(r,c){
+  for(var p=0;p<4;p++){if(PLAYERS[p].baseR===r&&PLAYERS[p].baseC===c)return{type:"base",p:p};}
+  for(var i=0;i<PATH_LEN;i++){var pt=MAIN_PATH[i];if(pt.r===r&&pt.c===c)return{type:"path",idx:i};}
+  for(var rp=0;rp<4;rp++){for(var k=0;k<RUN_PATHS[rp].length;k++){var q=RUN_PATHS[rp][k];if(q.r===r&&q.c===c)return{type:"run",p:rp};}}
+  if((r===6||r===7)&&(c===6||c===7))return{type:"center"};
+  return{type:"blank"};
+}
+function planeXY(p,plane,pi){
+  var off=0;
+  if(plane.pos<0){var b={r:PLAYERS[p].baseR,c:PLAYERS[p].baseC};off=pi;return{r:b.r,c:b.c,off:off};}
+  if(plane.pos===999)return{r:6,c:6,off:pi,center:true};
+  if(plane.pos>=100){var ri=plane.pos-100;return RUN_PATHS[p][ri];}
+  return MAIN_PATH[plane.pos%PATH_LEN];
+}
+function render(){
+  boardEl.innerHTML="";
+  for(var r=0;r<N;r++)for(var c=0;c<N;c++){
+    var info=cellInfo(r,c);var d=document.createElement("div");d.className="cell";
+    if(info.type==="path"){d.className+=" path";var si=startOfPath(info.idx);d.textContent=si>=0?["红","黄","蓝","绿"][si]:(info.idx+1);}
+    else if(info.type==="base"){d.className+=" base b-"+PLAYERS[info.p].key;d.textContent="待飞区";}
+    else if(info.type==="run"){d.className+=" run";}
+    else if(info.type==="center"){d.className+=" center";d.textContent="终点";}
+    boardEl.appendChild(d);
+  }
+  var stack={};
+  for(var p=0;p<players.length;p++)for(var i=0;i<players[p].planes.length;i++){
+    var pl=players[p].planes[i];var loc=planeXY(p,pl,i);
+    var key=loc.r+"_"+loc.c;stack[key]=(stack[key]||0);var slot=stack[key]++;
+    var px=loc.c*CELL+4+(slot%2)*14;
+    var py=loc.r*CELL+4+Math.floor(slot/2)*14;
+    if(loc.center){px=loc.c*CELL+4+(slot%2)*14;py=loc.r*CELL+4+Math.floor(slot/2)*14;}
+    var el=document.createElement("div");el.className="piece";el.dataset.owner=p;el.dataset.idx=i;
+    el.style.backgroundImage="url('"+PLAYERS[p].img+"')";el.style.borderColor=PLAYERS[p].color;
+    el.style.left=px+"px";el.style.top=py+"px";
+    var nm=document.createElement("span");nm.className="pname";nm.textContent=PLAYERS[p].name;el.appendChild(nm);
+    (function(pp,ii){el.addEventListener("click",function(){
+      if(awaitPick&&!isAI(current)&&pp===current){var lm=getLegalMoves(current,pendingDice);if(lm.indexOf(ii)>=0)doMove(pp,ii);}});})(p,i);
+    if(awaitPick&&!isAI(current)&&p===current){var lm=getLegalMoves(current,pendingDice);if(lm.indexOf(i)>=0)el.classList.add("can-move");}
+    boardEl.appendChild(el);
+  }
+}
+function startOfPath(idx){for(var p=0;p<4;p++)if(PLAYERS[p].startIdx===idx)return p;return -1;}
+function updateTurn(){var pc=PLAYERS[current];turnName.textContent=pc.name+" 回合";turnDot.style.color=pc.color;turnDot.style.background=pc.color;}
+function updateInfo(){var h="";for(var p=0;p<4;p++){var pc=PLAYERS[p];h+='<div><span class="info-dot" style="background:'+pc.color+'"></span>'+pc.name+"："+players[p].finished+" / 4</div>";}infoBox.innerHTML=h;}
+function computeMove(pi,pos,roll){
+  if(roll==null)return null;var P=PLAYERS[pi];
+  if(pos===999)return null;
+  if(pos<0){if(roll===6)return{to:P.startIdx,takeoff:true};return null;}
+  if(pos>=100){var ri=pos-100,nr=ri+roll;if(nr>RUN_LEN-1)return null;if(nr===RUN_LEN-1)return{to:999};return{to:100+nr};}
+  var d=(P.homeIdx-pos+PATH_LEN)%PATH_LEN;
+  if(roll<d)return{to:(pos+roll)%PATH_LEN};
+  if(roll===d)return{to:P.homeIdx};
+  var ridx=roll-d-1;if(ridx>RUN_LEN-1)return null;if(ridx===RUN_LEN-1)return{to:999};return{to:100+ridx};
+}
+function getLegalMoves(pi,roll){
+  if(roll==null)return[];var res=[];var pl=players[pi].planes;
+  for(var i=0;i<pl.length;i++){if(computeMove(pi,pl[i].pos,roll))res.push(i);}
+  return res;
+}
+function showDiceFace(v){
+  var target={1:[0,0],2:[90,0],3:[0,-90],4:[0,90],5:[-90,0],6:[0,180]}[v];
+  cube.style.setProperty("--rx",(720+target[0])+'deg');
+  cube.style.setProperty("--ry",(720+target[1])+'deg');
+  cube.classList.remove("rolling");void cube.offsetWidth;cube.classList.add("rolling");
+}
+function rollDice(){if(gameOver||busy||awaitPick||isAI(current))return;busy=true;playRoll();
+  var v=Math.floor(Math.random()*6)+1;pendingDice=v;showDiceFace(v);
+  setTimeout(function(){afterRoll(v);},1250);
+}
+function afterRoll(v){busy=false;var lm=getLegalMoves(current,v);
+  if(lm.length===0){msgEl.textContent=PLAYERS[current].name+" 掷出 "+v+" 点，无子可走";setTimeout(nextTurn,750);return;}
+  if(isAI(current)){aiMove(v);}
+  else{awaitPick=true;msgEl.textContent=PLAYERS[current].name+" 掷出 "+v+" 点，点击高亮棋子走棋"+(v===6?"（待飞区棋子=起飞到起飞格并停住；之后可再掷一次）":"");render();}
+}
+function doMove(pi,idx){awaitPick=false;movePlane(pi,idx,function(){
+  if(pendingDice===6&&!gameOver){msgEl.textContent=PLAYERS[pi].name+" 获得奖励：请再掷一次（刚才那颗棋子已停下，不会自动走）";if(isAI(pi))setTimeout(aiTurn,450);}else nextTurn();});}
+function movePlane(pi,idx,cb){
+  var pl=players[pi].planes[idx];var wasInBase=pl.pos<0;var mv=computeMove(pi,pl.pos,pendingDice);
+  if(!mv){setTimeout(cb,10);return;}
+  pl.pos=mv.to;playLand();render();
+  if(wasInBase&&mv.takeoff){floatTip(PLAYERS[pi].name+" 起飞！",PLAYERS[pi].color);}
+  if(pl.pos===999){players[pi].finished++;updateInfo();if(players[pi].finished===4)win(pi);setTimeout(cb,400);return;}
+  if(pl.pos>=0&&pl.pos<100)checkCapture(pi,idx);
+  setTimeout(cb,320);
+}
+function checkCapture(moverP,moverIdx){
+  var mp=players[moverP].planes[moverIdx];if(mp.pos<0||mp.pos>=100)return;var cell=MAIN_PATH[mp.pos];
+  for(var p=0;p<4;p++){if(p===moverP)continue;for(var i=0;i<players[p].planes.length;i++){var o=players[p].planes[i];
+    if(o.pos>=0&&o.pos<100){var oc=MAIN_PATH[o.pos];if(oc.r===cell.r&&oc.c===cell.c){o.pos=-1;
+      var hitEl=boardEl.querySelector('.piece[data-owner="'+p+'"][data-idx="'+i+'"]');if(hitEl)hitEl.classList.add("hit");
+      floatTip(PLAYERS[p].name+" 被击退！",PLAYERS[moverP].color);playHit();setTimeout(render,540);}}}}
+}
+function floatTip(text,color){var t=document.createElement("div");t.className="float-tip";t.textContent=text;t.style.color=color;
+  t.style.top=(current>=0?(boardEl.getBoundingClientRect? "30px":"30px"):"30px");document.querySelector(".board-frame").appendChild(t);setTimeout(function(){t.remove();},1600);}
+function nextTurn(){if(gameOver)return;awaitPick=false;current=(current+1)%4;updateTurn();msgEl.textContent="请掷骰子";if(isAI(current))setTimeout(aiTurn,450);}
+function aiTurn(){busy=true;playRoll();var v=Math.floor(Math.random()*6)+1;pendingDice=v;showDiceFace(v);setTimeout(function(){afterRoll(v);},1250);}
+function aiMove(roll){var lm=getLegalMoves(current,roll);if(lm.length===0){nextTurn();return;}
+  var best=lm[0],bestScore=-999,pi=current;
+  for(var m=0;m<lm.length;m++){var idx=lm[m];var pl=players[pi].planes[idx];var sc=0;
+    if(pl.pos<0)sc+=6;
+    var land=previewLand(pi,pl,roll);
+    if(land.capture)sc+=15;if(land.reachEnd)sc+=25;if(land.inRun)sc+=7;
+    if(pl.pos>=0&&pl.pos<100)sc+=pl.pos/PATH_LEN;
+    if(sc>bestScore){bestScore=sc;best=idx;}}
+  doMove(pi,best);}
+function previewLand(pi,pl,roll){var r={capture:false,reachEnd:false,inRun:false};var mv=computeMove(pi,pl.pos,roll);if(!mv)return r;
+  if(mv.to===999){r.reachEnd=true;return r;}
+  if(mv.to>=100){r.inRun=true;return r;}
+  if(mv.to>=0&&mv.to<100){r.capture=canCaptureAt(pi,mv.to);}
+  return r;}
+function canCaptureAt(moverP,idx){var cell=MAIN_PATH[idx];
+  for(var p=0;p<4;p++){if(p===moverP)continue;for(var i=0;i<players[p].planes.length;i++){var o=players[p].planes[i];
+    if(o.pos>=0&&o.pos<100){var oc=MAIN_PATH[o.pos];if(oc.r===cell.r&&oc.c===cell.c)return true;}}}return false;}
+function win(pi){gameOver=true;winTitle.textContent=PLAYERS[pi].name+" 获胜！";overlay.classList.add("show");playWin();}
+/* ---- 音效 ---- */
+var actx=null;function ac(){if(!actx){try{actx=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}return actx;}
+function tone(f,d,when,t,g){var a=ac();if(!a)return;var o=a.createOscillator(),gn=a.createGain();o.type=t||"sine";o.frequency.value=f;o.connect(gn);gn.connect(a.destination);gn.gain.value=g||.1;o.start(when);gn.gain.exponentialRampToValueAtTime(0.001,when+d);o.stop(when+d);}
+function playRoll(){if(!soundOn)return;var a=ac();if(!a)return;for(var i=0;i<6;i++)tone(180+Math.random()*140,.05,a.currentTime+i*.15,"square",.07);}
+function playHit(){if(!soundOn)return;var a=ac();if(!a)return;tone(660,.12,a.currentTime,"triangle",.12);tone(420,.18,a.currentTime+.05,"sine",.1);}
+function playLand(){if(!soundOn)return;var a=ac();if(!a)return;tone(520,.08,a.currentTime,"sine",.1);}
+function playWin(){if(!soundOn)return;var a=ac();if(!a)return;[523,659,784,1046].forEach(function(f,i){tone(f,.18,a.currentTime+i*.12,"triangle",.12);});}
+/* ---- 控制 ---- */
+function setModeUI(b){document.getElementById("modeFourBtn").classList.remove("active");document.getElementById("modeSingleBtn").classList.remove("active");b.classList.add("active");}
+function resetGame(m){current=0;gameOver=false;busy=false;awaitPick=false;players=createPlayers();cube.classList.remove("rolling");
+  render();updateTurn();updateInfo();msgEl.textContent=m||"请掷骰子";if(gameMode==="single"&&isAI(current))setTimeout(aiTurn,500);}
+buildFaces();
+document.getElementById("modeFourBtn").onclick=function(){gameMode="four";setModeUI(this);resetGame("四人模式，请掷骰子");};
+document.getElementById("modeSingleBtn").onclick=function(){gameMode="single";setModeUI(this);resetGame("单机模式，你执艾莲·乔，请掷骰子");};
+document.getElementById("restartBtn").onclick=function(){resetGame("重新开始，请掷骰子");};
+document.getElementById("overlayRestart").onclick=function(){overlay.classList.remove("show");resetGame("再来一局，请掷骰子");};
+document.getElementById("soundBtn").onclick=function(){soundOn=!soundOn;this.textContent="音效："+(soundOn?"开":"关");this.classList.toggle("active",soundOn);};
+rollBtn.onclick=function(){rollDice();};
+gameMode="four";resetGame("四人模式，请掷骰子");
+})();
+</script>
+</body>
+</html>
